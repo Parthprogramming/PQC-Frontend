@@ -135,9 +135,7 @@ const Register = () => {
           <Text style={styles.headerEyebrow}>POST-QUANTUM SECURED</Text>
           <Text style={styles.headerTitle}>Login</Text>
         </View>
-        <View style={styles.pqcBadge}>
-          <Text style={styles.pqcBadgeText}>KYBER-1024</Text>
-        </View>
+        
       </View>
 
       {/* ── Form ── */}

@@ -24,9 +24,9 @@ function App() {
       <NavigationContainer>
         <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
         <Stack.Navigator screenOptions={{headerShown:false}}>
+          <Stack.Screen name="MainPage" component={MainPage}/>
           <Stack.Screen name="Register" component={Register}/>
           <Stack.Screen name="Login" component={Login}/>
-          <Stack.Screen name="MainPage" component={MainPage}/>
         </Stack.Navigator>
       </NavigationContainer>
       

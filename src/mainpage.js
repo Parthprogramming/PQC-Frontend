@@ -1,8 +1,3 @@
-/**
- * PQC Vault - Post-Quantum Cryptography Password Manager
- * React Native App (JavaScript)
- */
-
 import React, { useState, useRef } from 'react';
 import {
   StatusBar,
@@ -80,7 +75,110 @@ const HexPattern = () => (
   </View>
 );
 
+const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTitleDropdownOpen, setSelectedTitle, error }) => {
+  const isCustom = selectedTitle === 'Custom';
+
+  if (isCustom) {
+    // Custom selected → switch to text input
+    return (
+      <View>
+        <View style={styles.dropdownSelected}>
+          <TextInput
+            style={[styles.input, { flex: 1, borderColor: error ? '#FF4B6E' : BORDER }]}
+            placeholder="Type your custom title…"
+            placeholderTextColor={MUTED}
+            autoFocus
+            value={form.title}
+            onChangeText={t => setForm(f => ({ ...f, title: t }))}
+          />
+          {/* Allow going back to the dropdown */}
+          <TouchableOpacity
+            style={styles.dropdownChevronBtn}
+            onPress={() => {
+              setSelectedTitle(null);
+              setForm(f => ({ ...f, title: '' }));
+            }}
+          >
+            <Text style={{ color: MUTED, fontSize: 18 }}>↩</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={{ fontSize: 10, color: MUTED, marginTop: 4 }}>
+          Tap ↩ to go back to the list
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {/* The "selected value" button — tapping it opens/closes the list */}
+      <TouchableOpacity
+        style={[
+          styles.input,
+          styles.dropdownSelected,
+          error && styles.inputError,
+        ]}
+        onPress={() => setTitleDropdownOpen(o => !o)}
+        activeOpacity={0.8}
+      >
+        <Text style={{ color: selectedTitle ? TEXT : MUTED, fontSize: 15, flex: 1 }}>
+          {selectedTitle ?? 'Select a credential type…'}
+        </Text>
+        <Text style={{ color: MUTED, fontSize: 12 }}>
+          {titleDropdownOpen ? '▲' : '▼'}
+        </Text>
+      </TouchableOpacity>
+
+      {/* The dropdown list — only rendered when open */}
+      {titleDropdownOpen && (
+        <View style={styles.dropdownList}>
+          {TITLE_OPTIONS.map(option => (
+            <TouchableOpacity
+              key={option}
+              style={[
+                styles.dropdownItem,
+                option === 'Custom' && styles.dropdownCustomItem,
+              ]}
+              onPress={() => {
+                setSelectedTitle(option);
+                setTitleDropdownOpen(false);
+                // For non-custom options, write the value directly into form
+                if (option !== 'Custom') {
+                  setForm(f => ({ ...f, title: option }));
+                } else {
+                  setForm(f => ({ ...f, title: '' })); // user will type it
+                }
+              }}
+              activeOpacity={0.75}
+            >
+              <Text style={[
+                styles.dropdownItemText,
+                option === 'Custom' && { color: TEAL },
+              ]}>
+                {option}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+};
+
 // ── Main App ──────────────────────────────────────────────────────────────────
+
+const TITLE_OPTIONS = [
+  'Login Credential',
+  'Bank Account',
+  'Payment Card',
+  'Utility Bill',
+  'Secure Note',
+  'Identity Document',
+  'API / Developer Key',
+  'WiFi Credential',
+  'Crypto Wallet',
+  'Custom',
+];
 
 function PasswordPage() {
   
@@ -108,15 +206,19 @@ function PasswordPage() {
   const [modalVisible, setModalVisible] = useState(false);
   const [viewModal, setViewModal] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: '', password: '', description: '' });
+  const [form, setForm] = useState({ name: '', password: '', description: '', title: '' });
+  const [titleDropdownOpen, setTitleDropdownOpen] = useState(false);
+  const [selectedTitle, setSelectedTitle] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const navigation = useNavigation();
 
   const openAddModal = () => {
-    setForm({ name: '', password: '', description: '' });
+    setForm({ name: '', password: '', description: '', title: '' });
     setFormErrors({});
     setShowPassword(false);
+    setSelectedTitle(null);
+    setTitleDropdownOpen(false);
     setModalVisible(true);
     Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: true }).start();
   };
@@ -129,6 +231,7 @@ function PasswordPage() {
 
   const handleSave = () => {
     const errors = {};
+    if (!form.title.trim()) errors.title = 'Please select a credential type';
     if (!form.name.trim()) errors.name = 'Name is required';
     if (!form.password.trim()) errors.password = 'Password is required';
     if (Object.keys(errors).length) {
@@ -143,7 +246,7 @@ function PasswordPage() {
       description: form.description.trim(),
       createdAt: new Date(),
       strength: passwordStrength(form.password),
-    };
+    };  
     setCredentials(prev => [newCred, ...prev]);
     closeModal();
   };
@@ -177,9 +280,7 @@ function PasswordPage() {
           <Text style={styles.headerTitle}>PQC Vault</Text>
         </View>
         <View style={styles.headerRight}>
-          <View style={styles.pqcBadge}>
-            <Text style={styles.pqcBadgeText}>KYBER-1024</Text>
-          </View>
+         
           <TouchableOpacity style={styles.addButton} onPress={openAddModal} activeOpacity={0.8}>
             <Text style={styles.addButtonText}>+</Text>
           </TouchableOpacity>
@@ -264,98 +365,119 @@ function PasswordPage() {
             style={styles.modalKeyboard}
           >
             <View style={styles.modalSheet}>
-              {/* Modal Header */}
-              <View style={styles.modalHeader}>
-                <View>
-                  <Text style={styles.modalTitle}>New Credential</Text>
-                  <Text style={styles.modalSubtitle}>Encrypted with CRYSTALS-Kyber</Text>
-                </View>
-                <TouchableOpacity onPress={closeModal} style={styles.modalClose}>
-                  <Text style={styles.modalCloseText}>✕</Text>
-                </TouchableOpacity>
-              </View>
+  {/* Modal Header stays OUTSIDE the scroll — always visible */}
+  <View style={styles.modalHeader}>
+    <View>
+      <Text style={styles.modalTitle}>New Credential</Text>
+    </View>
+    <TouchableOpacity onPress={closeModal} style={styles.modalClose}>
+      <Text style={styles.modalCloseText}>✕</Text>
+    </TouchableOpacity>
+  </View>
 
-              {/* Name */}
-              <Text style={styles.fieldLabel}>
-                NAME <Text style={styles.required}>*</Text>
-              </Text>
-              <TextInput
-                style={[styles.input, formErrors.name && styles.inputError]}
-                placeholder="e.g. GitHub, AWS, Email…"
-                placeholderTextColor="#3A4560"
-                value={form.name}
-                onChangeText={t => {
-                  setForm(f => ({ ...f, name: t }));
-                  setFormErrors(e => ({ ...e, name: undefined }));
-                }}
-              />
-              {formErrors.name && <Text style={styles.errorText}>{formErrors.name}</Text>}
+  {/* Everything else scrolls */}
+  <ScrollView
+    showsVerticalScrollIndicator={false}
+    keyboardShouldPersistTaps="handled"
+    contentContainerStyle={{ paddingBottom: 8 }}
+  >
+    {/* Title Dropdown */}
+    <Text style={styles.fieldLabel}>
+      TITLE <Text style={styles.required}>*</Text>
+    </Text>
+    <TitleDropdown
+      selectedTitle={selectedTitle}
+      form={form}
+      setForm={setForm}
+      titleDropdownOpen={titleDropdownOpen}
+      setTitleDropdownOpen={setTitleDropdownOpen}
+      setSelectedTitle={setSelectedTitle}
+      error={formErrors.title}
+    />
+    {formErrors.title && <Text style={styles.errorText}>{formErrors.title}</Text>}
 
-              {/* Password */}
-              <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
-                PASSWORD <Text style={styles.required}>*</Text>
-              </Text>
-              <View style={styles.passwordRow}>
-                <TextInput
-                  style={[styles.input, styles.passwordInput, formErrors.password && styles.inputError]}
-                  placeholder="Enter or generate…"
-                  placeholderTextColor="#3A4560"
-                  secureTextEntry={!showPassword}
-                  value={form.password}
-                  onChangeText={t => {
-                    setForm(f => ({ ...f, password: t }));
-                    setFormErrors(e => ({ ...e, password: undefined }));
-                  }}
-                />
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword(v => !v)}
-                >
-                  <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
-                </TouchableOpacity>
-              </View>
-              {formErrors.password && <Text style={styles.errorText}>{formErrors.password}</Text>}
+    {/* Name */}
+    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+      NAME <Text style={styles.required}>*</Text>
+    </Text>
+    <TextInput
+      style={[styles.input, formErrors.name && styles.inputError]}
+      placeholder="e.g. GitHub, AWS, Email…"
+      placeholderTextColor="#3A4560"
+      value={form.name}
+      onChangeText={t => {
+        setForm(f => ({ ...f, name: t }));
+        setFormErrors(e => ({ ...e, name: undefined }));
+      }}
+    />
+    {formErrors.name && <Text style={styles.errorText}>{formErrors.name}</Text>}
 
-              {/* Strength indicator */}
-              {form.password.length > 0 && (
-                <View style={styles.strengthRow}>
-                  <StrengthBadge strength={passwordStrength(form.password)} />
-                  <TouchableOpacity
-                    onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
-                    style={styles.generateBtn}
-                  >
-                    <Text style={styles.generateBtnText}>⚡ Generate Strong</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-              {form.password.length === 0 && (
-                <TouchableOpacity
-                  onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
-                  style={[styles.generateBtn, { marginTop: 8 }]}
-                >
-                  <Text style={styles.generateBtnText}>⚡ Generate Strong Password</Text>
-                </TouchableOpacity>
-              )}
+    {/* Password */}
+    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+      PASSWORD <Text style={styles.required}>*</Text>
+    </Text>
+    <View style={styles.passwordRow}>
+      <TextInput
+        style={[styles.input, styles.passwordInput, formErrors.password && styles.inputError]}
+        placeholder="Enter or generate…"
+        placeholderTextColor="#3A4560"
+        secureTextEntry={!showPassword}
+        value={form.password}
+        onChangeText={t => {
+          setForm(f => ({ ...f, password: t }));
+          setFormErrors(e => ({ ...e, password: undefined }));
+        }}
+      />
+      <TouchableOpacity
+        style={styles.eyeButton}
+        onPress={() => setShowPassword(v => !v)}
+      >
+        <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
+      </TouchableOpacity>
+    </View>
+    {formErrors.password && <Text style={styles.errorText}>{formErrors.password}</Text>}
 
-              {/* Description */}
-              <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
-                DESCRIPTION <Text style={styles.optional}>(optional)</Text>
-              </Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Notes, hints, account type…"
-                placeholderTextColor="#3A4560"
-                multiline
-                numberOfLines={3}
-                value={form.description}
-                onChangeText={t => setForm(f => ({ ...f, description: t }))}
-              />
+    {/* Strength indicator */}
+    {form.password.length > 0 && (
+      <View style={styles.strengthRow}>
+        <StrengthBadge strength={passwordStrength(form.password)} />
+        <TouchableOpacity
+          onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
+          style={styles.generateBtn}
+        >
+          <Text style={styles.generateBtnText}>⚡ Generate Strong</Text>
+        </TouchableOpacity>
+      </View>
+    )}
+    {form.password.length === 0 && (
+      <TouchableOpacity
+        onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
+        style={[styles.generateBtn, { marginTop: 8 }]}
+      >
+        <Text style={styles.generateBtnText}>⚡ Generate Strong Password</Text>
+      </TouchableOpacity>
+    )}
 
-              {/* Save */}
-              <TouchableOpacity style={styles.saveButton} onPress={handleSave} activeOpacity={0.85}>
-                <Text style={styles.saveButtonText}>ENCRYPT & SAVE</Text>
-              </TouchableOpacity>
-            </View>
+    {/* Description */}
+    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+      DESCRIPTION <Text style={styles.optional}>(optional)</Text>
+    </Text>
+    <TextInput
+      style={[styles.input, styles.textArea]}
+      placeholder="Notes, hints, account type…"
+      placeholderTextColor="#3A4560"
+      multiline
+      numberOfLines={3}
+      value={form.description}
+      onChangeText={t => setForm(f => ({ ...f, description: t }))}
+    />
+
+    {/* Save */}
+    <TouchableOpacity style={styles.saveButton} onPress={handleSave} activeOpacity={0.85}>
+      <Text style={styles.saveButtonText}>ENCRYPT & SAVE</Text>
+    </TouchableOpacity>
+  </ScrollView>
+</View>
           </KeyboardAvoidingView>
         </Animated.View>
       </Modal>
@@ -447,6 +569,39 @@ const MUTED = '#5A6A8A';
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
+
+  // Dropdown
+dropdownSelected: {
+  flexDirection: 'row',
+  alignItems: 'center',
+},
+dropdownChevronBtn: {
+  paddingHorizontal: 12,
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+dropdownList: {
+  backgroundColor: SURFACE,
+  borderWidth: 1,
+  borderColor: BORDER,
+  borderRadius: 12,
+  marginTop: 4,
+  overflow: 'hidden',
+},
+dropdownItem: {
+  paddingHorizontal: 16,
+  paddingVertical: 13,
+  borderBottomWidth: 1,
+  borderBottomColor: BORDER,
+},
+dropdownCustomItem: {
+  borderBottomWidth: 0,   // last item — no bottom border
+  backgroundColor: '#0A1F14',
+},
+dropdownItemText: {
+  color: TEXT,
+  fontSize: 15,
+},
 
   // Hex background
   hexContainer: { position: 'absolute', top: 0, left: 0, right: 0, height: 280, overflow: 'hidden' },
@@ -562,15 +717,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalKeyboard: { justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: SURFACE2,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 24,
-    paddingBottom: 36,
-  },
+modalSheet: {
+  backgroundColor: SURFACE2,
+  borderTopLeftRadius: 28,
+  borderTopRightRadius: 28,
+  borderWidth: 1,
+  borderColor: BORDER,
+  padding: 24,
+  paddingBottom: 36,
+  maxHeight: '90%', // ← never taller than 90% of screen
+},
   modalDragHandle: {
     width: 36,
     height: 4,

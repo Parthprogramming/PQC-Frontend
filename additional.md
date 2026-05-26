@@ -23,5 +23,7 @@ like the focusing on small small features and telling what it does Automatically
 
 2) Add the Field to create Master password And the master Password should be seen after clicking on the Already created password 
 
+3) Credentials shared among friends and family 
 
+4) Auto Fill 
 
