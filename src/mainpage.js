@@ -13,10 +13,11 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-
-
 
 function generateId() {
   return Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -35,10 +36,62 @@ function passwordStrength(pw) {
 }
 
 function generateSecurePassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*';
-  return Array.from({ length: 20 }, () =>
-    chars[Math.floor(Math.random() * chars.length)]
+  const chars =
+    'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*';
+  return Array.from(
+    { length: 20 },
+    () => chars[Math.floor(Math.random() * chars.length)],
   ).join('');
+}
+
+// ── Master Password Generator ────────────────────────────────────────────────
+const ADJECTIVES = [
+  'river', 'mountain', 'golden', 'silent', 'bright', 'swift', 'cool', 'warm',
+  'wild', 'gentle', 'strong', 'deep', 'clear', 'dark', 'light', 'soft',
+  'sharp', 'thick', 'thin', 'tall', 'short', 'wide', 'narrow', 'heavy',
+];
+
+const NOUNS = [
+  'candle', 'bridge', 'train', 'forest', 'ocean', 'coffee', 'sunset',
+  'sunrise', 'storm', 'thunder', 'lightning', 'shadow', 'crystal', 'diamond',
+  'pearl', 'stone', 'steel', 'silver', 'gold', 'bronze', 'copper', 'iron',
+  'wind', 'fire', 'water', 'earth', 'sky', 'cloud', 'moon', 'star', 'sun',
+];
+
+const VERBS = [
+  'running', 'walking', 'flying', 'dancing', 'singing', 'jumping', 'climbing',
+  'swimming', 'sailing', 'driving', 'riding', 'racing', 'spinning', 'rolling',
+  'sliding', 'gliding', 'soaring', 'diving', 'leaping', 'stepping', 'marching',
+];
+
+function generateMasterPassword() {
+  const adjective = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+  const verb = VERBS[Math.floor(Math.random() * VERBS.length)];
+  
+  // Alternate between hyphenated and camelCase
+  if (Math.random() > 0.5) {
+    return `${adjective}-${noun}-${verb}`;
+  } else {
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const year = new Date().getFullYear().toString().slice(-2);
+    return `${cap(adjective)}${cap(noun)}${cap(verb)}${year}`;
+  }
+}
+
+function validateMasterPassword(pw) {
+  if (!pw) return { isValid: false, error: 'Master password is required' };
+  if (pw.length < 16) return { isValid: false, error: 'Minimum 16 characters' };
+  if (pw.length > 22) return { isValid: false, error: 'Maximum 22 characters' };
+  
+  const hasHyphen = pw.includes('-');
+  const hasCamelCase = /[a-z][A-Z]/.test(pw);
+  
+  if (!hasHyphen && !hasCamelCase) {
+    return { isValid: false, error: 'Use multiple words (hyphens or camelCase)' };
+  }
+  
+  return { isValid: true, error: null };
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -52,7 +105,9 @@ const StrengthBadge = ({ strength }) => {
   return (
     <View style={[styles.strengthBadge, { borderColor: cfg.color }]}>
       <View style={[styles.strengthDot, { backgroundColor: cfg.color }]} />
-      <Text style={[styles.strengthLabel, { color: cfg.color }]}>{cfg.label}</Text>
+      <Text style={[styles.strengthLabel, { color: cfg.color }]}>
+        {cfg.label}
+      </Text>
     </View>
   );
 };
@@ -75,7 +130,15 @@ const HexPattern = () => (
   </View>
 );
 
-const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTitleDropdownOpen, setSelectedTitle, error }) => {
+const TitleDropdown = ({
+  selectedTitle,
+  form,
+  setForm,
+  titleDropdownOpen,
+  setTitleDropdownOpen,
+  setSelectedTitle,
+  error,
+}) => {
   const isCustom = selectedTitle === 'Custom';
 
   if (isCustom) {
@@ -84,7 +147,10 @@ const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTit
       <View>
         <View style={styles.dropdownSelected}>
           <TextInput
-            style={[styles.input, { flex: 1, borderColor: error ? '#FF4B6E' : BORDER }]}
+            style={[
+              styles.input,
+              { flex: 1, borderColor: error ? '#FF4B6E' : BORDER },
+            ]}
             placeholder="Type your custom title…"
             placeholderTextColor={MUTED}
             autoFocus
@@ -121,7 +187,9 @@ const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTit
         onPress={() => setTitleDropdownOpen(o => !o)}
         activeOpacity={0.8}
       >
-        <Text style={{ color: selectedTitle ? TEXT : MUTED, fontSize: 15, flex: 1 }}>
+        <Text
+          style={{ color: selectedTitle ? TEXT : MUTED, fontSize: 15, flex: 1 }}
+        >
           {selectedTitle ?? 'Select a credential type…'}
         </Text>
         <Text style={{ color: MUTED, fontSize: 12 }}>
@@ -151,10 +219,12 @@ const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTit
               }}
               activeOpacity={0.75}
             >
-              <Text style={[
-                styles.dropdownItemText,
-                option === 'Custom' && { color: TEAL },
-              ]}>
+              <Text
+                style={[
+                  styles.dropdownItemText,
+                  option === 'Custom' && { color: TEAL },
+                ]}
+              >
                 {option}
               </Text>
             </TouchableOpacity>
@@ -165,7 +235,120 @@ const TitleDropdown = ({ selectedTitle, form, setForm, titleDropdownOpen, setTit
   );
 };
 
-// ── Main App ──────────────────────────────────────────────────────────────────
+// ── Field Type Dropdown ───────────────────────────────────────────────────────
+const FieldTypeDropdown = ({ value, open, setOpen, onSelect, error }) => (
+  <View>
+    <TouchableOpacity
+      style={[
+        styles.input,
+        styles.dropdownSelected,
+        error && styles.inputError,
+      ]}
+      onPress={() => setOpen(o => !o)}
+      activeOpacity={0.8}
+    >
+      <Text style={{ color: value ? TEXT : MUTED, fontSize: 15, flex: 1 }}>
+        {value
+          ? (() => {
+              const o = FIELD_TYPE_OPTIONS.find(x => x.type === value);
+              return `${o.icon}  ${o.label}`;
+            })()
+          : 'Select field type…'}
+      </Text>
+      <Text style={{ color: MUTED, fontSize: 12 }}>{open ? '▲' : '▼'}</Text>
+    </TouchableOpacity>
+
+    {open && (
+      <View style={styles.dropdownList}>
+        {FIELD_TYPE_OPTIONS.map((opt, idx) => (
+          <TouchableOpacity
+            key={opt.type}
+            style={[
+              styles.dropdownItem,
+              idx === FIELD_TYPE_OPTIONS.length - 1 && { borderBottomWidth: 0 },
+            ]}
+            onPress={() => {
+              onSelect(opt.type);
+              setOpen(false);
+            }}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.dropdownItemText}>
+              {opt.icon} {opt.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    )}
+  </View>
+);
+
+// ── Field Value Input (renders correct input per type) ────────────────────────
+const FieldValueInput = ({ fieldType, value, onChange, error }) => {
+  const [revealed, setRevealed] = useState(false);
+  const isSecret = fieldType === 'password' || fieldType === 'hidden';
+  const base = [styles.input, error && styles.inputError];
+
+  if (fieldType === 'multiline') {
+    return (
+      <TextInput
+        style={[...base, styles.textArea]}
+        placeholder="Enter value…"
+        placeholderTextColor={MUTED}
+        multiline
+        numberOfLines={4}
+        value={value}
+        onChangeText={onChange}
+      />
+    );
+  }
+
+  if (isSecret) {
+    return (
+      <View style={styles.passwordRow}>
+        <TextInput
+          style={[...base, styles.passwordInput]}
+          placeholder={
+            fieldType === 'hidden' ? 'Confidential value…' : 'Enter password…'
+          }
+          placeholderTextColor={MUTED}
+          secureTextEntry={!revealed}
+          autoCapitalize="none"
+          value={value}
+          onChangeText={onChange}
+        />
+        <TouchableOpacity
+          style={styles.eyeButton}
+          onPress={() => setRevealed(v => !v)}
+        >
+          <Text style={styles.eyeIcon}>{revealed ? '🙈' : '👁'}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const kbMap = {
+    email: 'email-address',
+    phone: 'phone-pad',
+    number: 'number-pad',
+    otp: 'number-pad',
+    url: 'url',
+  };
+  return (
+    <TextInput
+      style={base}
+      placeholder="Enter value…"
+      placeholderTextColor={MUTED}
+      keyboardType={kbMap[fieldType] ?? 'default'}
+      autoCapitalize={
+        ['email', 'url'].includes(fieldType) ? 'none' : 'sentences'
+      }
+      maxLength={fieldType === 'otp' ? 8 : undefined}
+      value={value}
+      onChangeText={onChange}
+    />
+  );
+};
 
 const TITLE_OPTIONS = [
   'Login Credential',
@@ -180,8 +363,20 @@ const TITLE_OPTIONS = [
   'Custom',
 ];
 
+const FIELD_TYPE_OPTIONS = [
+  { type: 'text', label: 'Text', icon: '📝' },
+  { type: 'password', label: 'Password', icon: '🔑' },
+  { type: 'email', label: 'Email', icon: '📧' },
+  { type: 'phone', label: 'Phone Number', icon: '📱' },
+  { type: 'number', label: 'Number', icon: '🔢' },
+  { type: 'multiline', label: 'Multiline', icon: '📄' },
+  { type: 'url', label: 'URL', icon: '🔗' },
+  { type: 'date', label: 'Date', icon: '📅' },
+  { type: 'otp', label: 'OTP / 2FA Code', icon: '🔐' },
+  { type: 'hidden', label: 'Hidden / Confidential', icon: '🫣' },
+];
+
 function PasswordPage() {
-  
   const insets = useSafeAreaInsets();
 
   const [credentials, setCredentials] = useState([
@@ -206,47 +401,99 @@ function PasswordPage() {
   const [modalVisible, setModalVisible] = useState(false);
   const [viewModal, setViewModal] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: '', password: '', description: '', title: '' });
+  const [form, setForm] = useState({
+    name: '',
+    password: '',
+    description: '',
+    title: '',
+  });
   const [titleDropdownOpen, setTitleDropdownOpen] = useState(false);
   const [selectedTitle, setSelectedTitle] = useState(null);
+  const [fields, setFields] = useState([
+    { id: generateId(), type: '', label: '', value: '' },
+  ]);
+  const [fieldTypeOpenIdx, setFieldTypeOpenIdx] = useState(null);
   const [formErrors, setFormErrors] = useState({});
+  
+  // Master Password states
+  const [masterPassword, setMasterPassword] = useState('');
+  const [generatedMasterPassword, setGeneratedMasterPassword] = useState('');
+  const [showMasterPassword, setShowMasterPassword] = useState(false);
+  const [masterPasswordEditMode, setMasterPasswordEditMode] = useState(false);
+  const [masterPasswordError, setMasterPasswordError] = useState('');
+  
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const navigation = useNavigation();
 
   const openAddModal = () => {
-    setForm({ name: '', password: '', description: '', title: '' });
+    setForm({ description: '', title: '' });
+    setFields([{ id: generateId(), type: '', label: '', value: '' }]);
     setFormErrors({});
     setShowPassword(false);
     setSelectedTitle(null);
     setTitleDropdownOpen(false);
+    
+    // Initialize master password
+    const generated = generateMasterPassword();
+    setGeneratedMasterPassword(generated);
+    setMasterPassword(generated);
+    setShowMasterPassword(false);
+    setMasterPasswordEditMode(false);
+    setMasterPasswordError('');
+    
     setModalVisible(true);
-    Animated.timing(fadeAnim, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
   };
 
   const closeModal = () => {
-    Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
-      setModalVisible(false)
-    );
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => setModalVisible(false));
   };
 
   const handleSave = () => {
     const errors = {};
     if (!form.title.trim()) errors.title = 'Please select a credential type';
-    if (!form.name.trim()) errors.name = 'Name is required';
-    if (!form.password.trim()) errors.password = 'Password is required';
+
+    // Every field must have a type selected
+    const hasEmptyType = fields.some(f => f.type === '');
+    if (hasEmptyType) errors.fields = 'All fields must have a type selected';
+
+    // Validate master password
+    const mpValidation = validateMasterPassword(masterPassword);
+    if (!mpValidation.isValid) {
+      setMasterPasswordError(mpValidation.error);
+      return;
+    }
+
     if (Object.keys(errors).length) {
       setFormErrors(errors);
       return;
     }
 
+    // Derive display name from first field's label, fallback to title
+    const displayName = fields[0]?.label?.trim() || form.title;
+
+    // Find the first password field to compute strength; else mark as N/A
+    const pwField = fields.find(f => f.type === 'password');
+    const strength = pwField ? passwordStrength(pwField.value) : 'medium';
+
     const newCred = {
       id: generateId(),
-      name: form.name.trim(),
-      password: form.password,
+      name: displayName,
+      fields, // store all dynamic fields
       description: form.description.trim(),
       createdAt: new Date(),
-      strength: passwordStrength(form.password),
-    };  
+      strength,
+      title: form.title,
+      masterPassword: masterPassword, // Add master password
+    };
     setCredentials(prev => [newCred, ...prev]);
     closeModal();
   };
@@ -265,13 +512,10 @@ function PasswordPage() {
     ]);
   };
 
-  
-
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <HexPattern />
       <StatusBar barStyle="light-content" backgroundColor="#080C14" />
-      
 
       {/* ── Header ── */}
       <View style={styles.header}>
@@ -280,8 +524,11 @@ function PasswordPage() {
           <Text style={styles.headerTitle}>PQC Vault</Text>
         </View>
         <View style={styles.headerRight}>
-         
-          <TouchableOpacity style={styles.addButton} onPress={openAddModal} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={openAddModal}
+            activeOpacity={0.8}
+          >
             <Text style={styles.addButtonText}>+</Text>
           </TouchableOpacity>
         </View>
@@ -290,8 +537,8 @@ function PasswordPage() {
       {/* ── Stats Bar ── */}
       <View style={styles.statsBar}>
         <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-    <Text style={{ color: '#00E5A0' }}>Register</Text>
-  </TouchableOpacity>
+          <Text style={{ color: '#00E5A0' }}>Register</Text>
+        </TouchableOpacity>
         <View style={styles.statItem}>
           <Text style={styles.statNumber}>{credentials.length}</Text>
           <Text style={styles.statLabel}>STORED</Text>
@@ -322,7 +569,9 @@ function PasswordPage() {
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>🔐</Text>
             <Text style={styles.emptyText}>No credentials stored yet</Text>
-            <Text style={styles.emptySubtext}>Tap + to add your first entry</Text>
+            <Text style={styles.emptySubtext}>
+              Tap + to add your first entry
+            </Text>
           </View>
         )}
         {credentials.map(cred => (
@@ -337,8 +586,9 @@ function PasswordPage() {
           >
             <View style={styles.cardLeft}>
               <View style={styles.cardAvatar}>
-                
-                <Text style={styles.cardAvatarText}>{cred.name[0].toUpperCase()}</Text>
+                <Text style={styles.cardAvatarText}>
+                  {cred.name[0].toUpperCase()}
+                </Text>
               </View>
               <View>
                 <Text style={styles.cardName}>{cred.name}</Text>
@@ -355,129 +605,309 @@ function PasswordPage() {
         ))}
       </ScrollView>
 
-      
-
       {/* ── Add Credential Modal ── */}
-      <Modal visible={modalVisible} transparent animationType="none" onRequestClose={closeModal}>
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="none"
+        onRequestClose={closeModal}
+      >
         <Animated.View style={[styles.modalOverlay, { opacity: fadeAnim }]}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.modalKeyboard}
           >
             <View style={styles.modalSheet}>
-  {/* Modal Header stays OUTSIDE the scroll — always visible */}
-  <View style={styles.modalHeader}>
-    <View>
-      <Text style={styles.modalTitle}>New Credential</Text>
-    </View>
-    <TouchableOpacity onPress={closeModal} style={styles.modalClose}>
-      <Text style={styles.modalCloseText}>✕</Text>
-    </TouchableOpacity>
-  </View>
+              {/* Modal Header stays OUTSIDE the scroll — always visible */}
+              <View style={styles.modalHeader}>
+                <View>
+                  <Text style={styles.modalTitle}>New Credential</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={closeModal}
+                  style={styles.modalClose}
+                >
+                  <Text style={styles.modalCloseText}>✕</Text>
+                </TouchableOpacity>
+              </View>
 
-  {/* Everything else scrolls */}
-  <ScrollView
-    showsVerticalScrollIndicator={false}
-    keyboardShouldPersistTaps="handled"
-    contentContainerStyle={{ paddingBottom: 8 }}
-  >
-    {/* Title Dropdown */}
-    <Text style={styles.fieldLabel}>
-      TITLE <Text style={styles.required}>*</Text>
-    </Text>
-    <TitleDropdown
-      selectedTitle={selectedTitle}
-      form={form}
-      setForm={setForm}
-      titleDropdownOpen={titleDropdownOpen}
-      setTitleDropdownOpen={setTitleDropdownOpen}
-      setSelectedTitle={setSelectedTitle}
-      error={formErrors.title}
-    />
-    {formErrors.title && <Text style={styles.errorText}>{formErrors.title}</Text>}
+              {/* Everything else scrolls */}
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: 8 }}
+              >
+                {/* Title Dropdown */}
+                <Text style={styles.fieldLabel}>
+                  TITLE <Text style={styles.required}>*</Text>
+                </Text>
+                <TitleDropdown
+                  selectedTitle={selectedTitle}
+                  form={form}
+                  setForm={setForm}
+                  titleDropdownOpen={titleDropdownOpen}
+                  setTitleDropdownOpen={setTitleDropdownOpen}
+                  setSelectedTitle={setSelectedTitle}
+                  error={formErrors.title}
+                />
+                {formErrors.title && (
+                  <Text style={styles.errorText}>{formErrors.title}</Text>
+                )}
 
-    {/* Name */}
-    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
-      NAME <Text style={styles.required}>*</Text>
-    </Text>
-    <TextInput
-      style={[styles.input, formErrors.name && styles.inputError]}
-      placeholder="e.g. GitHub, AWS, Email…"
-      placeholderTextColor="#3A4560"
-      value={form.name}
-      onChangeText={t => {
-        setForm(f => ({ ...f, name: t }));
-        setFormErrors(e => ({ ...e, name: undefined }));
-      }}
-    />
-    {formErrors.name && <Text style={styles.errorText}>{formErrors.name}</Text>}
+                {/* Name */}
 
-    {/* Password */}
-    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
-      PASSWORD <Text style={styles.required}>*</Text>
-    </Text>
-    <View style={styles.passwordRow}>
-      <TextInput
-        style={[styles.input, styles.passwordInput, formErrors.password && styles.inputError]}
-        placeholder="Enter or generate…"
-        placeholderTextColor="#3A4560"
-        secureTextEntry={!showPassword}
-        value={form.password}
-        onChangeText={t => {
-          setForm(f => ({ ...f, password: t }));
-          setFormErrors(e => ({ ...e, password: undefined }));
-        }}
-      />
-      <TouchableOpacity
-        style={styles.eyeButton}
-        onPress={() => setShowPassword(v => !v)}
-      >
-        <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
-      </TouchableOpacity>
-    </View>
-    {formErrors.password && <Text style={styles.errorText}>{formErrors.password}</Text>}
+                {/* ── Dynamic Fields ── */}
+                <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+                  FIELDS <Text style={styles.required}>*</Text>
+                </Text>
 
-    {/* Strength indicator */}
-    {form.password.length > 0 && (
-      <View style={styles.strengthRow}>
-        <StrengthBadge strength={passwordStrength(form.password)} />
-        <TouchableOpacity
-          onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
-          style={styles.generateBtn}
-        >
-          <Text style={styles.generateBtnText}>⚡ Generate Strong</Text>
-        </TouchableOpacity>
-      </View>
-    )}
-    {form.password.length === 0 && (
-      <TouchableOpacity
-        onPress={() => setForm(f => ({ ...f, password: generateSecurePassword() }))}
-        style={[styles.generateBtn, { marginTop: 8 }]}
-      >
-        <Text style={styles.generateBtnText}>⚡ Generate Strong Password</Text>
-      </TouchableOpacity>
-    )}
+                {fields.map((field, idx) => (
+                  <View key={field.id} style={{ marginBottom: 12 }}>
+                    {/* Row: Label input + Field Type Dropdown + Remove button */}
+                    <View
+                      style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}
+                    >
+                      <TextInput
+                        style={[styles.input, { flex: 1 }]}
+                        placeholder="Label (e.g. Username)"
+                        placeholderTextColor={MUTED}
+                        value={field.label}
+                        onChangeText={t =>
+                          setFields(prev =>
+                            prev.map((f, i) =>
+                              i === idx ? { ...f, label: t } : f,
+                            ),
+                          )
+                        }
+                      />
+                      {fields.length > 1 && (
+                        <TouchableOpacity
+                          style={[styles.eyeButton, { borderColor: '#FF4B6E' }]}
+                          onPress={() =>
+                            setFields(prev => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <Text
+                            style={{
+                              color: '#FF4B6E',
+                              fontSize: 16,
+                              fontWeight: '700',
+                            }}
+                          >
+                            ✕
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
 
-    {/* Description */}
-    <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
-      DESCRIPTION <Text style={styles.optional}>(optional)</Text>
-    </Text>
-    <TextInput
-      style={[styles.input, styles.textArea]}
-      placeholder="Notes, hints, account type…"
-      placeholderTextColor="#3A4560"
-      multiline
-      numberOfLines={3}
-      value={form.description}
-      onChangeText={t => setForm(f => ({ ...f, description: t }))}
-    />
+                    {/* Field Type Dropdown */}
+                    <FieldTypeDropdown
+                      value={field.type}
+                      open={fieldTypeOpenIdx === idx}
+                      setOpen={isOpen =>
+                        setFieldTypeOpenIdx(isOpen ? idx : null)
+                      }
+                      onSelect={type =>
+                        setFields(prev =>
+                          prev.map((f, i) =>
+                            i === idx ? { ...f, type, value: '' } : f,
+                          ),
+                        )
+                      }
+                    />
 
-    {/* Save */}
-    <TouchableOpacity style={styles.saveButton} onPress={handleSave} activeOpacity={0.85}>
-      <Text style={styles.saveButtonText}>ENCRYPT & SAVE</Text>
-    </TouchableOpacity>
-  </ScrollView>
-</View>
+                    {/* Value input — only shown once a type is selected */}
+                    {field.type !== '' && (
+                      <View style={{ marginTop: 6 }}>
+                        <FieldValueInput
+                          fieldType={field.type}
+                          value={field.value}
+                          onChange={v =>
+                            setFields(prev =>
+                              prev.map((f, i) =>
+                                i === idx ? { ...f, value: v } : f,
+                              ),
+                            )
+                          }
+                        />
+                      </View>
+                    )}
+                  </View>
+                ))}
+
+                {/* + Add Field Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.generateBtn,
+                    {
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                    },
+                  ]}
+                  onPress={() =>
+                    setFields(prev => [
+                      ...prev,
+                      { id: generateId(), type: '', label: '', value: '' },
+                    ])
+                  }
+                >
+                  <Text
+                    style={{
+                      color: TEAL,
+                      fontSize: 18,
+                      fontWeight: '700',
+                      lineHeight: 20,
+                    }}
+                  >
+                    +
+                  </Text>
+                  <Text style={styles.generateBtnText}>ADD FIELD</Text>
+                </TouchableOpacity>
+
+                {/* Description */}
+                <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+                  DESCRIPTION <Text style={styles.optional}>(optional)</Text>
+                </Text>
+                <TextInput
+                  style={[styles.input, styles.textArea]}
+                  placeholder="Notes, hints, account type…"
+                  placeholderTextColor="#3A4560"
+                  multiline
+                  numberOfLines={3}
+                  value={form.description}
+                  onChangeText={t => setForm(f => ({ ...f, description: t }))}
+                />
+
+                {/* Master Password */}
+                <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+                  MASTER PASSWORD <Text style={styles.required}>*</Text>
+                </Text>
+                <Text style={{ fontSize: 11, color: MUTED, marginBottom: 8 }}>
+                  16-22 characters, use multiple words (hyphens or camelCase)
+                </Text>
+
+                {!masterPasswordEditMode ? (
+                  <>
+                    {/* Display Mode - Show Generated Password */}
+                    <View style={[styles.input, { padding: 12, marginBottom: 8 }]}>
+                      <Text style={{ color: TEXT, fontSize: 14, fontWeight: '600', fontFamily: 'monospace' }}>
+                        {masterPassword}
+                      </Text>
+                    </View>
+
+                    {/* Character Count */}
+                    <Text style={{ fontSize: 11, color: MUTED, marginBottom: 8 }}>
+                      Characters: {masterPassword.length}/16-22
+                    </Text>
+
+                    {/* Generate & Modify Buttons */}
+                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                      <TouchableOpacity
+                        style={[styles.generateBtn, { flex: 1 }]}
+                        onPress={() => {
+                          const newPw = generateMasterPassword();
+                          setGeneratedMasterPassword(newPw);
+                          setMasterPassword(newPw);
+                          setMasterPasswordError('');
+                        }}
+                      >
+                        <Text style={styles.generateBtnText}>🔄 GENERATE NEW</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[styles.generateBtn, { flex: 1 }]}
+                        onPress={() => setMasterPasswordEditMode(true)}
+                      >
+                        <Text style={styles.generateBtnText}>✎ MODIFY</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    {/* Edit Mode - Text Input */}
+                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                      <TextInput
+                        style={[styles.input, { flex: 1 }, masterPasswordError && styles.inputError]}
+                        placeholder="Enter master password…"
+                        placeholderTextColor={MUTED}
+                        value={masterPassword}
+                        onChangeText={text => {
+                          setMasterPassword(text);
+                          const validation = validateMasterPassword(text);
+                          setMasterPasswordError(validation.error);
+                        }}
+                        secureTextEntry={!showMasterPassword}
+                      />
+                      <TouchableOpacity
+                        style={[styles.eyeButton]}
+                        onPress={() => setShowMasterPassword(!showMasterPassword)}
+                      >
+                        <Text style={styles.eyeIcon}>{showMasterPassword ? '🙈' : '👁'}</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Character Count */}
+                    <Text style={[{ fontSize: 11, marginBottom: 8 }, 
+                      masterPassword.length >= 16 && masterPassword.length <= 22 ? { color: TEAL } : { color: '#FF4B6E' }
+                    ]}>
+                      Characters: {masterPassword.length}/16-22
+                    </Text>
+
+                    {/* Save & Cancel Buttons */}
+                    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+                      <TouchableOpacity
+                        style={[styles.generateBtn, { flex: 1 }]}
+                        onPress={() => {
+                          setMasterPasswordEditMode(false);
+                          setMasterPassword(generatedMasterPassword);
+                          setMasterPasswordError('');
+                        }}
+                      >
+                        <Text style={styles.generateBtnText}>✕ CANCEL</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[
+                          styles.generateBtn,
+                          { flex: 1 },
+                          masterPasswordError && { opacity: 0.5 }
+                        ]}
+                        onPress={() => {
+                          const validation = validateMasterPassword(masterPassword);
+                          if (validation.isValid) {
+                            setMasterPasswordEditMode(false);
+                            setMasterPasswordError('');
+                          } else {
+                            setMasterPasswordError(validation.error);
+                          }
+                        }}
+                        disabled={!!masterPasswordError}
+                      >
+                        <Text style={styles.generateBtnText}>💾 SAVE</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+
+                {/* Error Message */}
+                {masterPasswordError && (
+                  <Text style={[styles.errorText, { marginBottom: 8 }]}>
+                    ✕ {masterPasswordError}
+                  </Text>
+                )}
+
+                {/* Save */}
+                <TouchableOpacity
+                  style={styles.saveButton}
+                  onPress={handleSave}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.saveButtonText}>ENCRYPT & SAVE</Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
           </KeyboardAvoidingView>
         </Animated.View>
       </Modal>
@@ -505,16 +935,23 @@ function PasswordPage() {
                     <Text style={styles.modalSubtitle}>ID: {viewModal.id}</Text>
                   </View>
                 </View>
-                <TouchableOpacity onPress={() => setViewModal(null)} style={styles.modalClose}>
+                <TouchableOpacity
+                  onPress={() => setViewModal(null)}
+                  style={styles.modalClose}
+                >
                   <Text style={styles.modalCloseText}>✕</Text>
                 </TouchableOpacity>
               </View>
 
               <StrengthBadge strength={viewModal.strength} />
 
-              <Text style={[styles.fieldLabel, { marginTop: 20 }]}>PASSWORD</Text>
+              <Text style={[styles.fieldLabel, { marginTop: 20 }]}>
+                PASSWORD
+              </Text>
               <View style={styles.passwordRow}>
-                <Text style={[styles.input, styles.passwordDisplay, { flex: 1 }]}>
+                <Text
+                  style={[styles.input, styles.passwordDisplay, { flex: 1 }]}
+                >
                   {showPassword
                     ? viewModal.password
                     : '•'.repeat(viewModal.password.length)}
@@ -523,15 +960,21 @@ function PasswordPage() {
                   style={styles.eyeButton}
                   onPress={() => setShowPassword(v => !v)}
                 >
-                  <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
+                  <Text style={styles.eyeIcon}>
+                    {showPassword ? '🙈' : '👁'}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
               {!!viewModal.description && (
                 <>
-                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>DESCRIPTION</Text>
+                  <Text style={[styles.fieldLabel, { marginTop: 16 }]}>
+                    DESCRIPTION
+                  </Text>
                   <View style={styles.descBox}>
-                    <Text style={styles.descBoxText}>{viewModal.description}</Text>
+                    <Text style={styles.descBoxText}>
+                      {viewModal.description}
+                    </Text>
                   </View>
                 </>
               )}
@@ -551,11 +994,7 @@ function PasswordPage() {
       </Modal>
     </View>
   );
-
-  
 }
-
-
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -571,40 +1010,47 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
 
   // Dropdown
-dropdownSelected: {
-  flexDirection: 'row',
-  alignItems: 'center',
-},
-dropdownChevronBtn: {
-  paddingHorizontal: 12,
-  justifyContent: 'center',
-  alignItems: 'center',
-},
-dropdownList: {
-  backgroundColor: SURFACE,
-  borderWidth: 1,
-  borderColor: BORDER,
-  borderRadius: 12,
-  marginTop: 4,
-  overflow: 'hidden',
-},
-dropdownItem: {
-  paddingHorizontal: 16,
-  paddingVertical: 13,
-  borderBottomWidth: 1,
-  borderBottomColor: BORDER,
-},
-dropdownCustomItem: {
-  borderBottomWidth: 0,   // last item — no bottom border
-  backgroundColor: '#0A1F14',
-},
-dropdownItemText: {
-  color: TEXT,
-  fontSize: 15,
-},
+  dropdownSelected: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dropdownChevronBtn: {
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dropdownList: {
+    backgroundColor: SURFACE,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    marginTop: 4,
+    overflow: 'hidden',
+  },
+  dropdownItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+  },
+  dropdownCustomItem: {
+    borderBottomWidth: 0, // last item — no bottom border
+    backgroundColor: '#0A1F14',
+  },
+  dropdownItemText: {
+    color: TEXT,
+    fontSize: 15,
+  },
 
   // Hex background
-  hexContainer: { position: 'absolute', top: 0, left: 0, right: 0, height: 280, overflow: 'hidden' },
+  hexContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 280,
+    overflow: 'hidden',
+  },
   hexCell: {
     position: 'absolute',
     width: 60,
@@ -624,8 +1070,19 @@ dropdownItemText: {
     paddingTop: 16,
     paddingBottom: 12,
   },
-  headerEyebrow: { fontSize: 10, letterSpacing: 2, color: TEAL, fontWeight: '700', marginBottom: 2 },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: TEXT, letterSpacing: -0.5 },
+  headerEyebrow: {
+    fontSize: 10,
+    letterSpacing: 2,
+    color: TEAL,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: TEXT,
+    letterSpacing: -0.5,
+  },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pqcBadge: {
     backgroundColor: '#0A1F14',
@@ -635,7 +1092,12 @@ dropdownItemText: {
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  pqcBadgeText: { fontSize: 9, color: TEAL, fontWeight: '700', letterSpacing: 1 },
+  pqcBadgeText: {
+    fontSize: 9,
+    color: TEAL,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
   addButton: {
     width: 40,
     height: 40,
@@ -659,7 +1121,13 @@ dropdownItemText: {
   },
   statItem: { flex: 1, alignItems: 'center' },
   statNumber: { fontSize: 22, fontWeight: '800', color: TEXT },
-  statLabel: { fontSize: 9, color: MUTED, letterSpacing: 1.5, marginTop: 2, fontWeight: '600' },
+  statLabel: {
+    fontSize: 9,
+    color: MUTED,
+    letterSpacing: 1.5,
+    marginTop: 2,
+    fontWeight: '600',
+  },
   statDivider: { width: 1, backgroundColor: BORDER, marginVertical: 4 },
 
   // List
@@ -717,16 +1185,16 @@ dropdownItemText: {
     justifyContent: 'flex-end',
   },
   modalKeyboard: { justifyContent: 'flex-end' },
-modalSheet: {
-  backgroundColor: SURFACE2,
-  borderTopLeftRadius: 28,
-  borderTopRightRadius: 28,
-  borderWidth: 1,
-  borderColor: BORDER,
-  padding: 24,
-  paddingBottom: 36,
-  maxHeight: '90%', // ← never taller than 90% of screen
-},
+  modalSheet: {
+    backgroundColor: SURFACE2,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: BORDER,
+    padding: 24,
+    paddingBottom: 36,
+    maxHeight: '90%', // ← never taller than 90% of screen
+  },
   modalDragHandle: {
     width: 36,
     height: 4,
@@ -741,8 +1209,18 @@ modalSheet: {
     alignItems: 'flex-start',
     marginBottom: 20,
   },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: TEXT, letterSpacing: -0.3 },
-  modalSubtitle: { fontSize: 11, color: TEAL, marginTop: 3, letterSpacing: 0.5 },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: TEXT,
+    letterSpacing: -0.3,
+  },
+  modalSubtitle: {
+    fontSize: 11,
+    color: TEAL,
+    marginTop: 3,
+    letterSpacing: 0.5,
+  },
   modalClose: {
     width: 32,
     height: 32,
@@ -754,7 +1232,13 @@ modalSheet: {
   modalCloseText: { color: MUTED, fontSize: 13, fontWeight: '700' },
 
   // Form
-  fieldLabel: { fontSize: 10, fontWeight: '700', color: MUTED, letterSpacing: 1.5, marginBottom: 8 },
+  fieldLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: MUTED,
+    letterSpacing: 1.5,
+    marginBottom: 8,
+  },
   required: { color: '#FF4B6E' },
   optional: { color: '#2A3A58', fontWeight: '400', letterSpacing: 0 },
   input: {
@@ -806,7 +1290,12 @@ modalSheet: {
     paddingVertical: 15,
     alignItems: 'center',
   },
-  saveButtonText: { fontSize: 14, fontWeight: '800', color: BG, letterSpacing: 2 },
+  saveButtonText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: BG,
+    letterSpacing: 2,
+  },
 
   // View modal
   viewAvatarRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -834,7 +1323,12 @@ modalSheet: {
     paddingVertical: 13,
     alignItems: 'center',
   },
-  deleteButtonText: { fontSize: 13, fontWeight: '800', color: '#FF4B6E', letterSpacing: 2 },
+  deleteButtonText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FF4B6E',
+    letterSpacing: 2,
+  },
 });
 
 export default PasswordPage;
